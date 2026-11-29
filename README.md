@@ -13,6 +13,7 @@ Each project has a README and AGENTS.md. A folder may contain research or a runb
 
 | Project | Purpose |
 |---|---|
+| [Windows media server](windows-media-server/README.md) | Originated at BurgessServer: Windows setup, download routing, watchdog, private app access and configuration backups |
 | [Display-Switcher](Display-Switcher/README.md) | C# display controller, RTSS caps, Sunshine integration |
 | [Windows-App-Startup](Windows-App-Startup/README.md) | Reusable sign-in shortcuts for ChatGPT, Xbox, Gemini |
 | [AutoHDRForceTouch](AutoHDRForceTouch/README.md) | Original touch-friendly C# Auto HDR utility, source, tests and icon tooling |

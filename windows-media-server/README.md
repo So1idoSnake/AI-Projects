@@ -1,5 +1,7 @@
 # Windows home media server
 
+Originated at **BurgessServer**. See [origin and scope](#origin-and-scope) for the locally created work and verification limits.
+
 The server runs on the existing Windows desktop and NTFS drives. Plex is the only service published through the router. File shares stay on the home network. The owner can use Sonarr and regular Radarr from the home network or over private Tailscale HTTPS. The download pipeline uses native Windows apps and manual release selection.
 
 | Area | Status |
@@ -11,6 +13,14 @@ The server runs on the existing Windows desktop and NTFS drives. Plex is the onl
 | Usenet | NZBGet 26.3 uses Newshosting over certificate-verified TLS. DrunkenSlug, altHUB, and NinjaCentral are connected through Prowlarr to Sonarr and both Radarr instances. Authentication/search and client connections passed; a full Usenet download/import/playback test remains pending. |
 | Backup and profiles | The configuration before the profile overhaul is preserved in a sanitized Git snapshot and private native recovery set. See [backup and recovery](backup-and-restore.md). |
 | Family requests | Stock Seerr review and family access are planned. |
+
+## Origin and scope
+
+The first-party PowerShell scripts, `DownloadPlan.psd1`, setup and recovery documentation, watchdog, and media-app login helper originated at BurgessServer. The November 27 sanitized configuration snapshot was captured here; the media applications themselves are third-party software.
+
+Local Git history records this work on `docs/windows-media-server-plan`, `projects/media-server-watchdog`, and `backup/media-server-before-profiles-2026-11-27`. Their commits, including the remaining local documentation history, were merged into `main` on November 27 through `integration/merge-all-2026-11-27`. Removing a merged branch leaves its code, documentation and snapshot in `main`.
+
+The origin label identifies where the work was created. It does not establish that the pending download/import checks or planned Seerr work above are complete, and it does not assign BurgessServer as the origin of projects imported from other PCs.
 
 ## Team and access preflight
 

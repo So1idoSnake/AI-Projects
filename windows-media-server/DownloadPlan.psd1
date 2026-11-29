@@ -1,3 +1,4 @@
+# Originated at BurgessServer.
 @{
     MediaRoot = 'E:\MediaServer'
     AdminAddress = '127.0.0.1'

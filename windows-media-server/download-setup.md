@@ -1,6 +1,8 @@
 # Windows download setup
 
-The torrent route is running on Windows. Use this runbook to pick a release from the phone, follow it into Plex, or recover an import. The Usenet section covers future setup. The [project README](README.md) records the verified routes and pending checks.
+Originated at **BurgessServer**.
+
+The torrent route is running on Windows. Use this runbook to pick a release from the phone, follow it into Plex, or recover an import. NZBGet and the Usenet providers are configured; full Usenet download, import and playback verification remains pending. The [project README](README.md) records the verified routes and pending checks.
 
 ## Torrent-only trial
 

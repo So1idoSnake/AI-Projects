@@ -1,5 +1,7 @@
 # Recover the media server configuration
 
+Originated at **BurgessServer**.
+
 The [before-profile snapshot](backups/2026-11-27-before-profiles) records settings before the quality-profile overhaul. It includes current Sonarr and both Radarr profiles, quality definitions, custom formats, delay profiles, naming, size/import settings, library roots, download-client connections, Prowlarr app/indexer configuration, and redacted NZBGet/qBittorrent settings.
 
 ## GitHub and private recovery files

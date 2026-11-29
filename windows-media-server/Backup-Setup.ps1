@@ -1,4 +1,5 @@
 #requires -Version 7.0
+# Originated at BurgessServer.
 [CmdletBinding()]
 param(
     [string]$PrivateBackupRoot = (Join-Path $env:LOCALAPPDATA 'WindowsMediaServer\Backups'),

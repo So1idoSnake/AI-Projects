@@ -1,5 +1,7 @@
 # Configuration before profile changes
 
+Originated at **BurgessServer**: snapshot capture and recovery documentation. The exported application settings retain their upstream schemas.
+
 Captured from the running Windows media server on November 27, 2026, before the quality-profile overhaul.
 
 - Sonarr: existing standard profiles with upgrades disabled.

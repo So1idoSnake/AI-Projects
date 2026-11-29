@@ -5,6 +5,7 @@ This is an inventory of recoverable work, not a claim to have found every histor
 
 | Project | Original workspace/date | Relevant conversation |
 |---|---|---|
+| [Windows media server](windows-media-server/README.md) | Originated at **BurgessServer**; November 2026, in this checkout's `windows-media-server/` folder | Local setup, watchdog, private app access and configuration-backup work; [origin and verification scope](windows-media-server/README.md#origin-and-scope) |
 | Display-Switcher | 2026-09-05/why-x20 | Design monitor switching profiles; 01a07368-33c7-7cc1-b1d5-36ea9d8f1f55 |
 | Windows-App-Startup | 2026-09-06/somewhere-you-created; 2026-10-15/rem | Bootup automation; 01a076c1-364a-7ae0-bcf3-b5ca112af425. Add Gemini to startup; 01a140f0-8816-7753-ac97-ba8426a8aa78 |
 | AutoHDRForceTouch | 2026-10-17/c-users-micha-documents-codex-2026/work/AutoHDRForceTouch | Review RetroBat setup README; 01a14a25-55ae-78b3-826d-61aeccb77470; actual C# implementation recovered |

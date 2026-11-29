@@ -1,5 +1,7 @@
 # Request interface review brief
 
+Originated at **BurgessServer** (planning document).
+
 **Planning only.** Use fictional titles, users, and request states in the design review. Schedule live installation and account configuration for an authorized setup window.
 
 ## Starting point
