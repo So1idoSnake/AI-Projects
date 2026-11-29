@@ -22,6 +22,15 @@ Local Git history records this work on `docs/windows-media-server-plan`, `projec
 
 The origin label identifies where the work was created. It does not establish that the pending download/import checks or planned Seerr work above are complete, and it does not assign BurgessServer as the origin of projects imported from other PCs.
 
+## Next exploration — November 29, 2026
+
+Originated at **BurgessServer**. Keep this plan as context on `main` and retain `docs/windows-media-server-plan` for follow-up. The owner wants to explore media handling after Plex's changes and user login/access.
+
+- **Metadata and media handling:** continue the earlier research with Plex and Plex Media Server as current constraints. Compare a read-only metadata auditor, custom metadata providers, NFO export, selective Plex API updates, episode mapping and Kometa integration. Preserve existing metadata customizations and resolve episode identity and ordering before proposing library changes. Earlier research is in **Research movie and TV metadata** (`01a22844-6a76-75d2-919a-de2fd0b86904`); its implementation ideas have not been tested against this library.
+- **User login/access:** explore sign-in and permissions for the owner and other users. Clarify playback access, a request interface and administrative access separately, including home-network and remote use, before selecting an authentication design.
+
+These are open research topics. The Sonarr, Small Movies and Usenet end-to-end checks above remain pending; retaining this context does not mark them complete.
+
 ## Team and access preflight
 
 - Assign an orchestrator to track dependencies and readiness, a UI designer to review Seerr later, and Windows, media-integration, and verification agents as needed. Choose models and reasoning effort based on each role.
