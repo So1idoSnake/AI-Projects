@@ -3,6 +3,21 @@
 Imported on 2026-11-20 from local workspace files, live shortcut metadata, and bounded reviews of relevant Codex conversations.
 This is an inventory of recoverable work, not a claim to have found every historical command.
 
+## Work that originated in 9800x3d_4090
+
+- [Display Switcher](Display-Switcher/README.md) baseline backup and
+  [AW3926QW profiles and recovery work](Display-Switcher/docs/AW3926QW-ATTENDED-RESULTS.md).
+- Repository consolidation, project inventory, [rebuild instructions](REBUILD.md),
+  and [GitHub sync setup](SYNC.md). The later
+  [handheld import](docs/ai/HANDHELD-IMPORT.md) records the source and assets
+  brought over from that device.
+- [Original Xbox Double Agent setup and documentation](SplinterCell-Mods/docs/SCDA-XBERecomp.md),
+  including the desktop title-screen check and Steam library customization.
+- November 25 integration and verification on `main` (`e2d6934`), including
+  the [Windows media server plan](windows-media-server/README.md) already on GitHub.
+
+## Project inventory
+
 | Project | Original workspace/date | Relevant conversation |
 |---|---|---|
 | [Windows media server](windows-media-server/README.md) | Originated at **BurgessServer**; November 2026, in this checkout's `windows-media-server/` folder | Local setup, watchdog, private app access and configuration-backup work; [origin and verification scope](windows-media-server/README.md#origin-and-scope) |
