@@ -10,7 +10,7 @@ The server runs on the existing Windows desktop and NTFS drives. Plex is the onl
 | Plex | Direct remote playback was verified from an iPhone on cellular with Mullvad connected. Video transcoding is disabled. The tested iPhone client needed Force Direct Play. |
 | Torrent workflow | Phone access to regular Radarr, Knaben interactive search, qBittorrent downloads, Radarr imports, and Plex indexing were verified with 1080p and 4K HDR movies. Sonarr and Small Movies are configured. Their full download and import checks are pending. |
 | Owner access over cellular | The owner's iPhone reached both private Tailscale sign-in pages over cellular with Wi-Fi off. Both app logins were verified through Tailscale HTTPS. |
-| Usenet | NZBGet 26.3 uses Newshosting over certificate-verified TLS. DrunkenSlug, altHUB, and NinjaCentral are connected through Prowlarr to Sonarr and both Radarr instances. Authentication/search and client connections passed; a full Usenet download/import/playback test remains pending. |
+| Usenet | NZBGet 26.3 uses Newshosting over certificate-verified TLS. DrunkenSlug, altHUB, and NinjaCentral are connected through Prowlarr to Sonarr and both Radarr instances. Sonarr Usenet download/import and Plex playback were verified November 30. Both Radarr Usenet routes remain pending. A dedicated [import watchdog](sonarr-import-watchdog.md) handles verified incomplete-pack queue leftovers. |
 | Backup and profiles | The configuration before the profile overhaul is preserved in a sanitized Git snapshot and private native recovery set. See [backup and recovery](backup-and-restore.md). |
 | Family requests | Stock Seerr review and family access are planned. |
 
@@ -20,7 +20,7 @@ The first-party PowerShell scripts, `DownloadPlan.psd1`, setup and recovery docu
 
 Local Git history records this work on `docs/windows-media-server-plan`, `projects/media-server-watchdog`, and `backup/media-server-before-profiles-2026-11-27`. Their commits, including the remaining local documentation history, were merged into `main` on November 27 through `integration/merge-all-2026-11-27`. Removing a merged branch leaves its code, documentation and snapshot in `main`.
 
-The origin label identifies where the work was created. It does not establish that the pending download/import checks or planned Seerr work above are complete, and it does not assign BurgessServer as the origin of projects imported from other PCs.
+The origin label identifies where the work was created. It does not establish that the pending download/import checks or planned Seerr work above are complete, and it does not assign BurgessServer as the origin of projects imported from other PCs. The December 1 Sonarr import watchdog and its tests/runbook also originated at BurgessServer.
 
 ## Next exploration — November 29, 2026
 
@@ -29,7 +29,7 @@ Originated at **BurgessServer**. Keep this plan as context on `main` and retain 
 - **Metadata and media handling:** continue the earlier research with Plex and Plex Media Server as current constraints. Compare a read-only metadata auditor, custom metadata providers, NFO export, selective Plex API updates, episode mapping and Kometa integration. Preserve existing metadata customizations and resolve episode identity and ordering before proposing library changes. Earlier research is in **Research movie and TV metadata** (`01a22844-6a76-75d2-919a-de2fd0b86904`); its implementation ideas have not been tested against this library.
 - **User login/access:** explore sign-in and permissions for the owner and other users. Clarify playback access, a request interface and administrative access separately, including home-network and remote use, before selecting an authentication design.
 
-These are open research topics. The Sonarr, Small Movies and Usenet end-to-end checks above remain pending; retaining this context does not mark them complete.
+These are open research topics. Subsequent November 30 verification established the Sonarr Usenet import/playback route; Sonarr torrent, Small Movies, and both Radarr Usenet end-to-end checks remain pending. Retaining the exploration context does not mark those routes complete.
 
 ## Team and access preflight
 
@@ -104,6 +104,10 @@ Run from the project folder under the Windows account that owns the Startup shor
 ```
 
 The installed copy and local log are under `%APPDATA%\WindowsMediaServer\Watchdog`. Add `-HoldApps Prowlarr` when installing if Windows is blocking Prowlarr. The hold is stored in `held-apps.txt`. Once the app can start, remove its line to resume its checks. Use Task Scheduler to disable **Windows Media Server Watchdog** before intentionally stopping the apps for maintenance.
+
+### Clear verified stale Sonarr season-pack entries
+
+[Watch-SonarrImports.ps1](Watch-SonarrImports.ps1) is a separate hourly/on-demand task. It ignores only successful NZBGet season packs whose available files were imported intact, whose source is empty or gone, and whose matching warning remains across observations at least an hour apart. It preserves media, NZBGet history, and missing-episode monitoring. See the [import watchdog runbook](sonarr-import-watchdog.md) for installation, on-demand commands, logs, tests, and disabling the task. This does not search for missing episodes or change the 15-minute RSS interval.
 
 ## 3. Review the request interface and family access later
 
