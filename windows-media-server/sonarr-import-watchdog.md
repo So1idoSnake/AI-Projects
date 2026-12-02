@@ -156,6 +156,12 @@ no ignore requests because the observation hold had not elapsed. The next hourly
 run was scheduled for **19:29 Eastern**. The real future cleanup remains subject
 to revalidation then; no production timestamps were backdated to force a test.
 
+A later on-demand run at **21:42 Eastern** on December 1 exited **0**, ignored two
+eligible downloads, and verified preservation of their 14 imported files. It left
+two mapping-conflict downloads untouched as designed. For those and other warning
+types, use the [troubleshooting guide](troubleshooting-imports.md); queue cleanup
+does not itself find or download missing episodes.
+
 ## Sources and maintenance
 
 - [Exact-version Sonarr queue ignore action](https://github.com/Sonarr/Sonarr/blob/v4.0.20.3014/src/Sonarr.Api.V3/Queue/QueueController.cs#L307)

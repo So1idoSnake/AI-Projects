@@ -59,6 +59,8 @@ Repeat the device checks after changes to the router, firewall, or VPN. On a LAN
 
 ## 2. Build and verify the download pipeline
 
+For queue warnings, missing imports, unexpected Extras/Specials, or files not yet visible in Plex, use the [download/import troubleshooting guide](troubleshooting-imports.md). It separates active processing, stale tracking, episode-mapping conflicts, and Plex indexing before selecting a correction.
+
 Use the [download setup runbook](download-setup.md) for phone access, manual release selection, and import troubleshooting. The [download plan](DownloadPlan.psd1) holds the routes, folders, and ports for setup and recovery. Preview the layout from the project folder in PowerShell.
 
 ```powershell
