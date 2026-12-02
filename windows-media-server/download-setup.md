@@ -55,6 +55,32 @@ The Knaben sync profile enables interactive search and disables automatic search
 
 ## Provider decisions
 
+### Game Changer regular-season selection correction — December 1, 2026
+
+Originated at **BurgessServer**. Sonarr had associated the `S06.EXTRAS` and
+`S08.EXTRAS` releases with regular seasons 6 and 8. Their actual files were
+behind-the-scenes Specials (`S00E...`), so the imports were blocked and prevented
+replacement regular episodes from being grabbed. These are mapping problems,
+outside the [import watchdog's](sonarr-import-watchdog.md) cleanup criteria.
+
+The two completed EXTRAS downloads were ignored using Sonarr's non-deleting
+ignore action. Their source files and NZBGet history were preserved. The tag
+`game-changer-no-extras` was attached only to **Game Changer**, and the enabled
+release profile **Game Changer - exclude EXTRAS** rejects the term `EXTRAS` only
+for series with that tag. A fresh search verified the EXTRAS result was rejected
+with `Contains these ignored terms: EXTRAS`. Other series and the shared quality
+profile, RSS interval, and Specials monitoring were not changed.
+
+One regular 1080p WEB-DL season pack covering S06E01-E09 and ten individual
+1080p WEB-DL releases covering S08E01-E10 were sent to NZBGet. Live verification
+showed all 19 expected episode rows, no queued EXTRAS releases or blocked imports,
+and an active transfer. The roughly 32 GB transfer was still in progress at this
+verification; this record does **not** claim completed imports or Plex playback
+for those replacements. Original configuration and release-selection data stay
+in the local private `WindowsMediaServer\Private\GameChangerSeasonFix` directory,
+outside Git. Disable this named release profile or remove the dedicated series
+tag to undo the exclusion; do not alter global profiles to reverse it.
+
 | Input | What to confirm before connecting |
 | --- | --- |
 | Torrent tracker or torrent indexer | Which catalog supplies torrent results? Check Prowlarr support, permitted automation, API access and limits. For private trackers, check invitation or membership requirements, approved clients, VPN rules and minimum seeding obligations. |
