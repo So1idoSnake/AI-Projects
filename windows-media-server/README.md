@@ -94,6 +94,9 @@ See [iPhone access and password changes](download-setup.md#open-sonarr-and-radar
 
 ### Keep the Windows apps running
 
+To prevent a brief terminal flash while preserving the interactive Windows session,
+use the [windowless watchdog launcher](docs/silent-watchdog.md) after installing the task.
+
 [Keep-MediaServicesRunning.ps1](Keep-MediaServicesRunning.ps1) uses the existing per-user Startup shortcuts. Its scheduled task checks the apps at sign-in and every minute while the Windows account is signed in. It restarts stopped apps and logs port conflicts or running processes that lack a listener. A qBittorrent launch requires an active Mullvad connection and its matching interface setting. Tailscale and Mullvad run as separate Windows services with their own crash recovery.
 
 Run from the project folder under the Windows account that owns the Startup shortcuts.
