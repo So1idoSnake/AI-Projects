@@ -55,6 +55,10 @@ changed processes and restart cooldown. They never restart media apps.
 anything. On BurgessServer the live check passed with the existing Plex PID unchanged.
 The real failure recovery is tested separately with simulated application commands;
 Plex itself is not deliberately hung or restarted for validation.
+After deployment on December 2, the installed scheduled task completed with result
+`0`, recorded zero consecutive Plex failures and no restart attempt, and preserved
+the existing Plex process. The installed source and exact rollback backup were
+verified by SHA-256 against their respective originals.
 
 ## Deployment and rollback
 
