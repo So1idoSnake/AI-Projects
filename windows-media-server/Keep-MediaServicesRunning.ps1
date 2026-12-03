@@ -68,6 +68,110 @@ function Test-TorrentVpn {
     return ('Session\InterfaceName=Mullvad' -in $lines -and ('Session\Interface=' + $adapters[0].InterfaceName) -in $lines)
 }
 
+function Test-PlexIdentity {
+    param([string]$Uri = 'http://127.0.0.1:32400/identity', [int]$TimeoutMilliseconds = 5000)
+    $client = $null
+    $handler = $null
+    $response = $null
+    $reader = $null
+    $textReader = $null
+    try {
+        Add-Type -AssemblyName System.Net.Http
+        $handler = New-Object Net.Http.HttpClientHandler
+        $handler.UseProxy = $false
+        $handler.AllowAutoRedirect = $false
+        $client = New-Object Net.Http.HttpClient($handler)
+        $client.Timeout = [TimeSpan]::FromMilliseconds($TimeoutMilliseconds)
+        $client.MaxResponseContentBufferSize = 64KB
+        # Default ResponseContentRead applies the timeout to headers AND the complete body.
+        $response = $client.GetAsync($Uri).GetAwaiter().GetResult()
+        if ([int]$response.StatusCode -ne 200) { throw 'Identity did not return HTTP 200.' }
+        $settings = New-Object Xml.XmlReaderSettings
+        $settings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
+        $settings.XmlResolver = $null
+        $settings.MaxCharactersInDocument = 64KB
+        $textReader = New-Object IO.StringReader($response.Content.ReadAsStringAsync().GetAwaiter().GetResult())
+        $reader = [Xml.XmlReader]::Create($textReader, $settings)
+        $document = New-Object Xml.XmlDocument
+        $document.XmlResolver = $null
+        $document.Load($reader)
+        if ($document.DocumentElement.Name -ne 'MediaContainer' -or
+            !$document.DocumentElement.GetAttribute('machineIdentifier') -or
+            !$document.DocumentElement.GetAttribute('version')) {
+            throw 'Identity returned an unexpected XML document.'
+        }
+        return [pscustomobject]@{ Healthy = $true; Reason = 'HTTP 200 and valid Plex identity XML' }
+    } catch {
+        return [pscustomobject]@{ Healthy = $false; Reason = $_.Exception.Message }
+    } finally {
+        if ($reader) { $reader.Dispose() }
+        if ($textReader) { $textReader.Dispose() }
+        if ($response) { $response.Dispose() }
+        if ($client) { $client.Dispose() }
+        if ($handler) { $handler.Dispose() }
+    }
+}
+
+function Get-PlexRecoveryDecision {
+    param([hashtable]$State, [bool]$Healthy, [int]$ProcessId,
+        [DateTimeOffset]$StartedAt, [DateTimeOffset]$Now = [DateTimeOffset]::UtcNow)
+    if (!$State) { $State = @{} }
+    $next = @{
+        ProcessId = $ProcessId; ProcessStartedUtc = $StartedAt.ToUniversalTime().ToString('o')
+        ConsecutiveFailures = 0; LastFailureUtc = $null; LastRestartUtc = $State.LastRestartUtc
+    }
+    $action = 'Healthy'
+    if (!$Healthy) {
+        if (($Now - $StartedAt).TotalSeconds -lt 120) {
+            $action = 'StartupGrace'
+        } else {
+            $previousFailure = [DateTimeOffset]::MinValue
+            $recentFailure = [DateTimeOffset]::TryParse([string]$State.LastFailureUtc, [ref]$previousFailure) -and
+                ($Now - $previousFailure).TotalSeconds -ge 0 -and ($Now - $previousFailure).TotalSeconds -le 180
+            if ($State.ProcessId -eq $ProcessId -and $State.ProcessStartedUtc -eq $next.ProcessStartedUtc -and $recentFailure) {
+                $next.ConsecutiveFailures = [Math]::Min(2, [int]$State.ConsecutiveFailures + 1)
+            } else { $next.ConsecutiveFailures = 1 }
+            $next.LastFailureUtc = $Now.ToUniversalTime().ToString('o')
+            $action = 'Retry'
+            if ($next.ConsecutiveFailures -ge 2) {
+                $lastRestart = [DateTimeOffset]::MinValue
+                if ([DateTimeOffset]::TryParse([string]$State.LastRestartUtc, [ref]$lastRestart) -and
+                    ($Now - $lastRestart).TotalSeconds -lt 600) {
+                    $action = 'Cooldown'
+                } else {
+                    $action = 'Restart'
+                    # Persist before touching the process, including when a restart attempt fails.
+                    $next.LastRestartUtc = $Now.ToUniversalTime().ToString('o')
+                    $next.ConsecutiveFailures = 0
+                    $next.LastFailureUtc = $null
+                }
+            }
+        }
+    }
+    return [pscustomobject]@{ Action = $action; State = $next }
+}
+
+function Save-PlexHangDiagnostics {
+    param([int]$ProcessId, [string]$Reason, [hashtable]$HealthState)
+    # Local-only, bounded snapshot: replace the previous incident rather than accumulating raw logs.
+    $directory = Join-Path $watchdogDirectory 'plex-last-hang'
+    [void][IO.Directory]::CreateDirectory($directory)
+    $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+    [ordered]@{
+        CapturedUtc = [DateTimeOffset]::UtcNow.ToString('o'); Reason = $Reason
+        Process = $process | Select-Object Id,ProcessName,StartTime,CPU,Handles,WorkingSet64
+        HealthState = $HealthState
+    } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $directory 'process.json') -Encoding UTF8
+    $logDirectory = Join-Path $env:LOCALAPPDATA 'Plex Media Server\Logs'
+    foreach ($logName in @('Plex Media Server.log', 'Plex Media Server.1.log')) {
+        $logPath = Join-Path $logDirectory $logName
+        if (Test-Path -LiteralPath $logPath) {
+            Get-Content -LiteralPath $logPath -Tail 300 |
+                Set-Content -LiteralPath (Join-Path $directory ($logName + '.tail.txt')) -Encoding UTF8
+        }
+    }
+}
+
 $apps = @(
     @{ Name = 'Plex Media Server'; Shortcut = 'Plex Media Server.lnk'; Port = 32400 },
     @{ Name = 'Prowlarr'; Shortcut = 'Windows Media Server - Prowlarr.lnk'; Port = 9696 },
@@ -108,6 +212,61 @@ foreach ($app in $apps) {
             $_.Port -eq $app.Port -and ($name -eq 'Plex Media Server' -or [Net.IPAddress]::IsLoopback($_.Address))
         } | Select-Object -First 1
 
+        if ($name -eq 'Plex Media Server' -and $running) {
+            $statePath = Join-Path $watchdogDirectory 'plex-health.json'
+            $state = @{}
+            if (Test-Path -LiteralPath $statePath) {
+                try {
+                    $saved = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+                    foreach ($property in $saved.PSObject.Properties) { $state[$property.Name] = $property.Value }
+                } catch { Write-WatchdogEvent 'Plex health state could not be read; starting a fresh failure count.' }
+            }
+            $startedAt = [DateTimeOffset]$running.CreationDate
+            $health = Test-PlexIdentity
+            $decision = Get-PlexRecoveryDecision -State $state -Healthy $health.Healthy -ProcessId $running.ProcessId -StartedAt $startedAt
+            if (!$CheckOnly) {
+                [void][IO.Directory]::CreateDirectory($watchdogDirectory)
+                $temporaryState = $statePath + '.tmp'
+                $decision.State | ConvertTo-Json | Set-Content -LiteralPath $temporaryState -Encoding UTF8
+                Move-Item -LiteralPath $temporaryState -Destination $statePath -Force
+            }
+            if ($decision.Action -eq 'Healthy') {
+                if ($state.ConsecutiveFailures -gt 0) { Write-WatchdogEvent 'Plex identity recovered; cleared the failure count.' }
+                if ($CheckOnly) { Write-Output 'Plex Media Server responds to /identity (HTTP 200, valid XML).' }
+                continue
+            }
+            if ($CheckOnly) {
+                Write-Output "Plex identity failed; decision would be $($decision.Action). $($health.Reason)"
+                $problems = $true
+                continue
+            }
+            Write-WatchdogEvent "Plex identity failed; decision: $($decision.Action). $($health.Reason)"
+            if ($decision.Action -ne 'Restart') { $problems = $true; continue }
+            try { Save-PlexHangDiagnostics -ProcessId $running.ProcessId -Reason $health.Reason -HealthState $decision.State }
+            catch { Write-WatchdogEvent "Plex diagnostic snapshot failed. $($_.Exception.Message)" }
+            $plexProcess = Get-Process -Id $running.ProcessId -ErrorAction Stop
+            if ($plexProcess.Path -ne $shortcut.TargetPath -or
+                [Math]::Abs(($plexProcess.StartTime.ToUniversalTime() - $startedAt.UtcDateTime).TotalMilliseconds) -gt 1) {
+                throw 'Plex process changed during the health check; leaving it for the next run.'
+            }
+            if ($plexProcess.CloseMainWindow()) { [void]$plexProcess.WaitForExit(3000) }
+            if (!$plexProcess.HasExited) {
+                Stop-Process -Id $plexProcess.Id -Force
+                [void]$plexProcess.WaitForExit(3000)
+            }
+            if (!$plexProcess.HasExited) { throw 'Plex did not stop; no duplicate process will be launched.' }
+            Invoke-Item -LiteralPath $path
+            Write-WatchdogEvent 'Restarted Plex after two failed identity checks; ten-minute restart cooldown started.'
+            $recovered = $false
+            for ($attempt = 0; $attempt -lt 3; $attempt++) {
+                Start-Sleep -Seconds 1
+                $recovery = Test-PlexIdentity
+                if ($recovery.Healthy) { $recovered = $true; break }
+            }
+            if ($recovered) { Write-WatchdogEvent 'Plex identity responds after restart.' }
+            else { Write-WatchdogEvent 'Plex is not responding yet after restart; the next scheduled run will check again.'; $problems = $true }
+            continue
+        }
         if ($running -and $listener) {
             if ($CheckOnly) { Write-Output "$name is running on port $($app.Port)." }
             continue

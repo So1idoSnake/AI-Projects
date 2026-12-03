@@ -96,6 +96,8 @@ See [iPhone access and password changes](download-setup.md#open-sonarr-and-radar
 
 [Keep-MediaServicesRunning.ps1](Keep-MediaServicesRunning.ps1) uses the existing per-user Startup shortcuts. Its scheduled task checks the apps at sign-in and every minute while the Windows account is signed in. It restarts stopped apps and logs port conflicts or running processes that lack a listener. A qBittorrent launch requires an active Mullvad connection and its matching interface setting. Tailscale and Mullvad run as separate Windows services with their own crash recovery.
 
+Plex additionally requires a valid response from `http://127.0.0.1:32400/identity` within five seconds. Two consecutive failed checks trigger a diagnostic snapshot and restart, with a two-minute startup grace period and ten-minute restart cooldown. This catches a server that still has a process and open port but no longer answers requests. See [Plex health checks and rollback](docs/plex-watchdog.md) for recovery behavior, verification and the December 2 rollback baseline. Other applications retain their existing checks.
+
 Run from the project folder under the Windows account that owns the Startup shortcuts.
 
 ```powershell
