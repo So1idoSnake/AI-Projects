@@ -23,6 +23,8 @@ are intentionally left in place; do not remove or expand them as routine houseke
 3. [Project standard](docs/ai/PROJECT-STANDARD.md) when adding or organizing code.
 4. [REBUILD.md](REBUILD.md) for a fresh-PC setup or migration.
 5. [SHARING.md](SHARING.md) for source sharing and [SYNC.md](SYNC.md) for remote backup.
+6. [Parallel-work README](docs/ai/parallel-work/README.md) before coordinating multiple chats,
+   including existing chats moving to isolated workspaces and ready-to-paste assignments.
 
 Read only the projects and local evidence relevant to the current task. A file's presence is not
 proof that its contents are installed, current, tested, or appropriate for the present hardware.
@@ -45,7 +47,8 @@ repository carry the durable project context across tools and devices.
 
 Work only on a non-main branch, ordinarily projects/<topic> or backup/<snapshot>.
 If currently on main/master, create a suitable branch before writing. If already on a relevant
-non-main branch, continue there. Do not overwrite other work, auto-stash it, reset it, or commit
+non-main branch owned by this task, continue there after verifying workspace isolation.
+Do not overwrite other work, auto-stash it, reset it, or commit
 unrelated edits. Do not switch branches while another task has changes in progress.
 
 Keep changes within the user's requested scope. Inspection and documentation requests do not
