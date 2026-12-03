@@ -22,3 +22,21 @@ crash dumps, or raw account history. No push is implied by a local commit.
 Keep hardware/app IDs configurable in new work. Never hardcode versioned WindowsApps paths.
 Do not run archived startup scripts or replay historical session commands automatically.
 Use each project's current documentation for hardware-specific state and pending implementation.
+
+## Concurrent work
+
+Follow [the parallel-work README](docs/ai/parallel-work/README.md) for setup, coordination and prompts.
+Before editing, establish the actual repository root, branch or detached HEAD, base commit,
+working-tree state and task scope. Use one branch per task, not permanent branches per chat.
+Each simultaneous implementation writer needs an isolated directory: a worktree, separate clone,
+or isolated cloud checkout. Reuse an appropriate platform-managed isolated workspace; do not
+create a redundant worktree. A separate chat/fork or different branch names in one checkout
+do not provide filesystem isolation.
+Agree on shared files, interfaces, dependencies and one integration owner before implementation.
+Independent chats do not share conversation context or automatically see uncommitted work.
+Stage only this task's reviewed changes. Hand off committed changes
+with commit IDs, changed paths, dependencies and validation results. The designated integrator
+combines changes in dependency order and validates the combined result.
+Branches/worktrees do not isolate installed services, configuration, databases, ports or other
+machine resources: assign one owner per shared live resource and serialize conflicting deployments.
+Existing authorization, privacy, deployment and main/master restrictions still apply.

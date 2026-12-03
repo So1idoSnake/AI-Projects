@@ -4,6 +4,8 @@ Source code, tools, automations, and rebuild notes for projects created with AI 
 
 **AI assistants: read [AI-START-HERE.md](AI-START-HERE.md) first.**
 The root [AGENTS.md](AGENTS.md) points to the same shared standards.
+For two chats working together, use the [parallel-work README](docs/ai/parallel-work/README.md)
+for local setup commands, ownership, dependent tasks, review and copy-paste prompts.
 
 Future additions should be code projects and their supporting material, not general chat summaries.
 The existing research/history folders below are retained from the initial import.
