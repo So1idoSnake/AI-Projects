@@ -48,3 +48,12 @@ Windows-Personalization with two original edited wallpaper outputs from
 `2026-10-16/files-mentioned-by-the-user-01e53133`
 (Enhance photo and smooth gradients; 01a14757-a825-72d0-8d22-b15884e262cb).
 See [the import record](docs/ai/HANDHELD-IMPORT.md) for scope and validation.
+
+## Planned projects
+
+| Project | Origin and date | Status and source |
+|---|---|---|
+| [PC Recomps](PC-Recomps/README.md) | Originated at **BurgessServer**, verified with hostname; 2026-12-04 | To do: The Bourne Conspiracy (Xbox 360 recomp) first; [RecompLauncher](https://recomplauncher.com/) is the main discovery source |
+
+Keep planned-project status aligned with the root README's To do section and the
+project README. On completion, record the date, result and verification here.

@@ -23,6 +23,18 @@ Keep hardware/app IDs configurable in new work. Never hardcode versioned Windows
 Do not run archived startup scripts or replay historical session commands automatically.
 Use each project's current documentation for hardware-specific state and pending implementation.
 
+## To-do maintenance
+
+Whenever project work changes its status, update the root README's To do section,
+the project's README and PROJECT_INDEX.md in the same change. Keep remaining work
+and blockers accurate. When the requested project scope is completed and verified,
+remove its row from the pending To do section, retain its project-inventory link,
+and record the completion date, result and verification limits in the project README
+and PROJECT_INDEX.md. Completing a planning/documentation task alone does not complete
+a pending installation or implementation project. Preserve source-system provenance.
+
+This maintenance guidance originated at BurgessServer on 2026-12-04.
+
 ## Concurrent work
 
 Follow [the parallel-work README](docs/ai/parallel-work/README.md) for setup, coordination and prompts.

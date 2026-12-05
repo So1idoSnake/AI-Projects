@@ -96,6 +96,10 @@ private data is excluded, and the commit is on a non-main branch. Update project
 work. Report the outcome, branch/commit, verification limits, and whether sync actually succeeded.
 Do not run unrelated live experiments just to make a documentation task appear tested.
 
+Maintain the root README's To do section whenever project status changes, following
+[root AGENTS.md](AGENTS.md#to-do-maintenance). Keep project READMEs and PROJECT_INDEX.md
+aligned; record verified completion and remove completed work from the pending list.
+
 ## Current repository landmarks
 
 - Display-Switcher: actual C# application source, build scripts, icon tooling and binary snapshots.

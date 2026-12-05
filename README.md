@@ -13,8 +13,21 @@ The existing research/history folders below are retained from the initial import
 Start with [REBUILD.md](REBUILD.md), [PROJECT_INDEX.md](PROJECT_INDEX.md), [SHARING.md](SHARING.md), and [SYNC.md](SYNC.md).
 Each project has a README and AGENTS.md. A folder may contain research or a runbook rather than a completed application; its README identifies that distinction.
 
+## To do
+
+Planned projects and unfinished work. Keep this list current as work progresses.
+When a project is completed, remove its pending row, retain its link in the project
+inventory below, and record completion and verification in its README and PROJECT_INDEX.md.
+
+| Project | Status | Next step |
+|---|---|---|
+| [PC Recomps](PC-Recomps/README.md) | To do | Set up The Bourne Conspiracy (Xbox 360 recomp); use [RecompLauncher](https://recomplauncher.com/) as the main discovery source |
+
+## Project inventory
+
 | Project | Purpose |
 |---|---|
+| [PC Recomps](PC-Recomps/README.md) | To do: PC recomp setup, starting with The Bourne Conspiracy; [main source](https://recomplauncher.com/) |
 | [Windows media server](windows-media-server/README.md) | Originated at BurgessServer: Windows setup, download routing, watchdog, private app access and configuration backups |
 | [Display-Switcher](Display-Switcher/README.md) | C# display controller, RTSS caps, Sunshine integration |
 | [Windows-App-Startup](Windows-App-Startup/README.md) | Reusable sign-in shortcuts for ChatGPT, Xbox, Gemini |
