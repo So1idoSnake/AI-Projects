@@ -22,6 +22,7 @@ inventory below, and record completion and verification in its README and PROJEC
 | Project | Status | Next step |
 |---|---|---|
 | [PC Recomps](PC-Recomps/README.md) | To do | Set up The Bourne Conspiracy (Xbox 360 recomp); use [RecompLauncher](https://recomplauncher.com/) as the main discovery source |
+| Pokémon ROM hacks <!-- Originated at BurgessServer --> | To do | Research the best Pokémon ROM hacks, prioritizing the GBA and Nintendo DS era. |
 
 ## Project inventory
 
