@@ -22,7 +22,7 @@ inventory below, and record completion and verification in its README and PROJEC
 | Project | Status | Next step |
 |---|---|---|
 | [PC Recomps](PC-Recomps/README.md) | To do | Set up The Bourne Conspiracy (Xbox 360 recomp); use [RecompLauncher](https://recomplauncher.com/) as the main discovery source |
-| Pokémon ROM hacks <!-- Originated at BurgessServer --> | To do | Research the best Pokémon ROM hacks, prioritizing the GBA and Nintendo DS era. |
+| Pokémon ROM hacks <!-- Originated at BurgessServer --> | To do | Start with [FireRed: Rocket Edition](https://github.com/colonelsalt/Rocket-Edition) (GBA) for Kanto from Team Rocket’s side. Try [Emerald Legacy](https://github.com/cRz-Shadows/Pokemon_Emerald_Legacy) (GBA) for Ruby’s Hoenn with its Gen III feel, [Storm Silver](https://gbatemp.net/threads/pokemon-sacred-gold-storm-silver.327567/) (DS) for tougher SoulSilver gyms and all 493 Pokémon, or [Blaze Black / Volt White](https://gbatemp.net/threads/pokemon-blaze-black-pokemon-volt-white.286850/) (DS) to explore Unova with all 649 Pokémon available. |
 
 ## Project inventory
 
