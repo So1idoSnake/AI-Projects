@@ -8,14 +8,30 @@ launch chain. The setup script is run once, not persistently at sign-in.
 
 ### ChatGPT
 
-1. Install and open the ChatGPT desktop app.
-2. In Windows, open **Settings > Apps > Startup** and turn **ChatGPT** on.
-3. At the next Windows sign-in, check that ChatGPT starts. Windows controls when
-   it launches and the app may start in the background.
+Use the per-user Startup-folder shortcut on the handheld, following the same
+[original sign-in procedure](docs/ORIGINAL_GUIDE.md) as the other PCs.
 
-Use ChatGPT's built-in startup registration when it appears in Settings. If it
-is absent, use the Startup-folder procedure below and select only ChatGPT.
-Use one startup method per app.
+1. Install and open the ChatGPT desktop app.
+2. From this project folder, preview and apply the same shortcut setup for ChatGPT:
+
+   ~~~powershell
+   & .\scripts\Set-StartupApps.ps1 -Apps ChatGPT
+   & .\scripts\Set-StartupApps.ps1 -Apps ChatGPT -Apply
+   ~~~
+
+3. In **Windows Settings > Apps > Startup**, turn off the packaged **ChatGPT**
+   entry published by **OpenAI**. The per-user **ChatGPT.lnk** remains the
+   startup entry and opens the installed app by its current Start-app ID.
+4. Verify Windows sees the shortcut:
+
+   ~~~powershell
+   Get-CimInstance Win32_StartupCommand |
+       Where-Object { $_.Name -eq 'ChatGPT' -and $_.Location -eq 'Startup' }
+   ~~~
+
+5. Open the shortcut once to test app activation, then verify the ChatGPT
+   window at the next Windows sign-in. Steam Big Picture can cover other open
+   windows.
 
 ### Steam Big Picture
 
@@ -30,8 +46,12 @@ Use one startup method per app.
 4. Restart and sign in. Steam should open to the Big Picture home screen.
 
 On December 19, 2026, Steam Big Picture opened after a restart on the Windows
-handheld after Xbox mode startup was turned off. ChatGPT was enabled in Windows
-Startup Apps and its desktop process was running after that sign-in.
+handheld after Xbox mode startup was turned off. Windows logged a ChatGPT
+process launch through the packaged startup task, but the window did not
+appear for the user. The handheld was switched to the same Startup-folder
+shortcut used on the other PCs. Windows listed the new shortcut at
+`Location = Startup` and logged a successful app activation when the shortcut
+was opened directly. Verification at the next Windows sign-in is pending.
 
 See [Microsoft's startup app guide](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)
 and [Xbox mode guide](https://support.microsoft.com/en-us/servicing/os/windows/docs/2025/10/windows-gaming-full-screen-experience?frmapp=yes).
