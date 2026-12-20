@@ -4,6 +4,38 @@ Creates ordinary per-user Windows Startup-folder shortcuts. This is the successf
 used for ChatGPT, Xbox and later Gemini, replacing the earlier scheduled-task/VBS/PowerShell
 launch chain. The setup script is run once, not persistently at sign-in.
 
+## Windows handheld startup
+
+### ChatGPT
+
+1. Install and open the ChatGPT desktop app.
+2. In Windows, open **Settings > Apps > Startup** and turn **ChatGPT** on.
+3. At the next Windows sign-in, check that ChatGPT starts. Windows controls when
+   it launches and the app may start in the background.
+
+Use ChatGPT's built-in startup registration when it appears in Settings. If it
+is absent, use the Startup-folder procedure below and select only ChatGPT.
+Use one startup method per app.
+
+### Steam Big Picture
+
+1. In Steam, open **Settings > Interface**. Turn on **Run Steam when my computer
+   starts** and **Start Steam in Big Picture Mode**.
+2. In Windows, open **Settings > Gaming > Xbox mode** and turn **Enter Xbox mode
+   on startup** off. This keeps Windows from opening Xbox as the handheld's home
+   app at sign-in. Xbox mode can still be opened manually.
+3. In **Settings > Apps > Startup**, verify **Steam** is on and **Xbox** is off
+   for a Steam-first setup. If the older Startup-folder setup created an Xbox
+   shortcut, remove that shortcut to keep the Xbox app from launching separately.
+4. Restart and sign in. Steam should open to the Big Picture home screen.
+
+On December 19, 2026, Steam Big Picture opened after a restart on the Windows
+handheld after Xbox mode startup was turned off. ChatGPT was enabled in Windows
+Startup Apps and its desktop process was running after that sign-in.
+
+See [Microsoft's startup app guide](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)
+and [Xbox mode guide](https://support.microsoft.com/en-us/servicing/os/windows/docs/2025/10/windows-gaming-full-screen-experience?frmapp=yes).
+
 ## Reuse on a fresh PC
 
 1. Install the apps and run them normally once.
