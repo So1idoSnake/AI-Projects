@@ -102,7 +102,8 @@ namespace GamingDisplayController
         internal static DisplayMode ParseMode(string value)
         {
             string normalized = value.Trim().ToLowerInvariant();
-            if (normalized == "tv" || normalized == "lg" || normalized == "cx" || normalized == "c2") return DisplayMode.Tv;
+            if (normalized == "c6h" || normalized == "tv-c6h") return DisplayMode.C6H;
+            if (normalized == "tv" || normalized == "loft" || normalized == "lg" || normalized == "cx" || normalized == "c2") return DisplayMode.Tv;
             if (normalized == "alienware" || normalized == "aw" || normalized == "monitor") return DisplayMode.Alienware;
             if (normalized == "alienware-native" || normalized == "monitor-native" || normalized == "monitor-5k2k") return DisplayMode.Alienware;
             if (normalized == "alienware-330" || normalized == "monitor-330") return DisplayMode.Alienware330;
@@ -118,7 +119,7 @@ namespace GamingDisplayController
             Console.WriteLine("  validate");
             Console.WriteLine("  set-cap <fps>");
             Console.WriteLine("  validate-stream-request");
-            Console.WriteLine("  set tv|alienware|alienware-330|alienware-4k|vdd");
+            Console.WriteLine("  set monitor|monitor-330|monitor-4k|c6h|loft|tv|vdd");
             Console.WriteLine("  alienware: native 5K2K/165; alienware-330: manual 1080p UW/330; alienware-4k: centered 4K/165");
             Console.WriteLine("  stream-start");
             Console.WriteLine("  stream-end");
@@ -137,7 +138,34 @@ namespace GamingDisplayController
         Stream,
         Transition,
         Alienware330,
-        Alienware4K
+        Alienware4K,
+        C6H
+    }
+
+    internal sealed class TvProfile
+    {
+        // Direct HDMI on 9800X3D_4090. Check the product ID in status --json on other installations.
+        internal const string C6HProductId = "GSM84CD";
+        internal static readonly TvProfile Loft = new TvProfile("TV", 120);
+        internal static readonly TvProfile C6H = new TvProfile("C6H", 165);
+        internal const int Width = 3840;
+        internal const int Height = 2160;
+        internal readonly string Identity;
+        internal readonly int Refresh;
+        internal int Limit { get { return Refresh - 3; } }
+
+        private TvProfile(string identity, int refresh)
+        {
+            Identity = identity;
+            Refresh = refresh;
+        }
+
+        internal static TvProfile ForMode(DisplayMode mode)
+        {
+            if (mode == DisplayMode.Tv) return Loft;
+            if (mode == DisplayMode.C6H) return C6H;
+            return null;
+        }
     }
 
     internal sealed class MonitorProfile
@@ -170,8 +198,8 @@ namespace GamingDisplayController
 
     internal sealed class ControllerState
     {
-        public DisplayMode Mode = DisplayMode.Tv;
-        public DisplayMode TransitionDestination = DisplayMode.Tv;
+        public DisplayMode Mode = DisplayMode.Alienware;
+        public DisplayMode TransitionDestination = DisplayMode.Alienware;
         public bool AwaitingMonitor;
         public string StreamClient = "";
         public int StreamWidth;
@@ -345,11 +373,10 @@ namespace GamingDisplayController
                 // AW3926QW native and DisplayPort DUAL expose different EDIDs.
                 // Keep exact product boundaries; the retired AW3423DW stays excluded.
                 if (HardwareMonitorMode.HasValue) return "Alienware";
-                // The loft CX exposes its native LG/GSM EDID. The office C2 is
-                // connected through a Samsung HDMI 2.1 soundbar, which owns the
-                // downstream EDID and is deliberately recognized by its exact ID.
+                // Match the direct C6H before the older LG and soundbar routes.
+                if (upper.Contains("DISPLAY#" + TvProfile.C6HProductId + "#")) return TvProfile.C6H.Identity;
                 if (upper.Contains("DISPLAY#GSM") || upper.Contains("DISPLAY#SAM721B") ||
-                    (FriendlyName ?? "").IndexOf("LG", StringComparison.OrdinalIgnoreCase) >= 0) return "TV";
+                    (FriendlyName ?? "").IndexOf("LG", StringComparison.OrdinalIgnoreCase) >= 0) return TvProfile.Loft.Identity;
                 return "Other";
             }
         }
@@ -456,11 +483,6 @@ namespace GamingDisplayController
 
     internal static class Controller
     {
-        private const int TvWidth = 3840;
-        private const int TvHeight = 2160;
-        private const int TvRefresh = 120;
-        private const int TvLimit = 117;
-
         public static int RunLocked(Func<int> action)
         {
             using (Mutex mutex = new Mutex(false, @"Local\GamingDisplayController.Operation"))
@@ -489,12 +511,10 @@ namespace GamingDisplayController
             {
                 output.AppendLine("Current topology round-trip validation: FAIL (" + ex.Message + ")");
             }
-            output.AppendLine("TV target available: " + displays.Any(delegate(DisplayTarget d) { return d.Identity == "TV" && d.Available; }));
-            output.AppendLine("Alienware target available: " + displays.Any(delegate(DisplayTarget d) { return d.Identity == "Alienware" && d.Available; }));
-            output.AppendLine("VDD target available: " + displays.Any(delegate(DisplayTarget d) { return d.Identity == "VDD" && d.Available; }));
-            foreach (string identity in new string[] { "TV", "Alienware", "VDD" })
+            foreach (string identity in new string[] { TvProfile.Loft.Identity, TvProfile.C6H.Identity, "Alienware", "VDD" })
             {
                 bool available = displays.Any(delegate(DisplayTarget d) { return d.Identity == identity && d.Available; });
+                output.AppendLine(identity + " target available: " + available);
                 if (!available)
                 {
                     output.AppendLine(identity + "-only topology validation: SKIP (not available)");
@@ -600,7 +620,23 @@ namespace GamingDisplayController
             switch (mode)
             {
                 case DisplayMode.Tv:
-                    identity = "TV"; width = TvWidth; height = TvHeight; refresh = TvRefresh; limit = TvLimit; hdr = true; break;
+                case DisplayMode.C6H:
+                    TvProfile tv = TvProfile.ForMode(mode);
+                    identity = tv.Identity; width = TvProfile.Width; height = TvProfile.Height;
+                    refresh = tv.Refresh; limit = tv.Limit; hdr = true;
+                    // Selecting an unplugged TV must not trigger a reset of the current display.
+                    try
+                    {
+                        if (!DisplayManager.EnumerateAllTargets().Any(d => d.Identity == identity && (d.Available || d.Active)))
+                            throw new InvalidOperationException(identity + " is not connected.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Error("Cannot select " + identity + ". The current display was left unchanged.", ex);
+                        Console.Error.WriteLine(ex.Message);
+                        return 10;
+                    }
+                    break;
                 case DisplayMode.Alienware:
                 case DisplayMode.Alienware330:
                 case DisplayMode.Alienware4K:
@@ -626,9 +662,9 @@ namespace GamingDisplayController
                 MonitorProfile profile = MonitorProfile.Get(state.Mode);
                 width = profile.Width; height = profile.Height; refresh = profile.Refresh; hdr = true;
             }
-            else if (state.Mode == DisplayMode.Tv)
+            else if (TvProfile.ForMode(state.Mode) != null)
             {
-                width = TvWidth; height = TvHeight; refresh = TvRefresh; hdr = true;
+                width = TvProfile.Width; height = TvProfile.Height; refresh = TvProfile.ForMode(state.Mode).Refresh; hdr = true;
             }
             else if (state.Mode == DisplayMode.Stream || state.Mode == DisplayMode.Vdd)
             {
@@ -695,7 +731,7 @@ namespace GamingDisplayController
             try
             {
                 DisplayManager.ActivateOnly(identity);
-                if (MonitorProfile.IsMonitor(finalMode))
+                if (MonitorProfile.IsMonitor(finalMode) || finalMode == DisplayMode.C6H)
                     DisplayManager.RequireAdvertisedMode(identity,
                         finalMode == DisplayMode.Alienware4K ? 5120 : width, height, refresh);
                 DisplayManager.SetActiveMode(identity, finalMode == DisplayMode.Alienware4K ? 5120 : width, height, refresh);
@@ -764,7 +800,10 @@ namespace GamingDisplayController
                 }
                 else
                 {
-                    identity = "TV"; width = TvWidth; height = TvHeight; refresh = TvRefresh; limit = TvLimit; hdr = true;
+                    TvProfile tv = TvProfile.ForMode(original.Mode);
+                    if (tv == null) throw new InvalidOperationException("No rollback profile for " + original.Mode);
+                    identity = tv.Identity; width = TvProfile.Width; height = TvProfile.Height;
+                    refresh = tv.Refresh; limit = tv.Limit; hdr = true;
                 }
 
                 if (originalConfiguration != null)
@@ -974,7 +1013,7 @@ namespace GamingDisplayController
             if (IsTopologyCorrect(state, displays)) return 0;
 
             string desired = DesiredIdentity(state.Mode);
-            if (desired == "TV" || desired == "Alienware")
+            if (TvProfile.ForMode(state.Mode) != null || desired == "Alienware")
             {
                 bool available = DisplayManager.EnumerateAllTargets().Any(delegate(DisplayTarget d) { return d.Identity == desired && d.Available; });
                 if (!available)
@@ -988,7 +1027,8 @@ namespace GamingDisplayController
 
         internal static string DesiredIdentity(DisplayMode mode)
         {
-            if (mode == DisplayMode.Tv) return "TV";
+            TvProfile tv = TvProfile.ForMode(mode);
+            if (tv != null) return tv.Identity;
             if (MonitorProfile.IsMonitor(mode)) return "Alienware";
             if (mode == DisplayMode.Vdd || mode == DisplayMode.Stream) return "VDD";
             return "";
@@ -1418,6 +1458,8 @@ namespace GamingDisplayController
                 if (!NativeMethods.EnumDisplaySettings(target.GdiName, index, ref mode)) break;
                 if (mode.dmPelsWidth == width && mode.dmPelsHeight == height && Math.Abs(mode.dmDisplayFrequency - refresh) <= 1) return;
             }
+            if (identity == TvProfile.C6H.Identity)
+                throw new InvalidOperationException("LG C6H does not advertise 4K at 165 Hz. Check Game Optimizer > 165Hz Mode on the PC input.");
             throw new InvalidOperationException("Monitor does not advertise " + width + "x" + height + "@" + refresh +
                 ". Select the appropriate monitor hardware mode first (330 Hz needs Dell Other Modes); no custom timing was created.");
         }
@@ -1705,10 +1747,11 @@ namespace GamingDisplayController
             }
 
             ContextMenuStrip menu = new ContextMenuStrip();
-            menu.Items.Add("TV only (LG CX / LG C2)", null, delegate { RunFromTray(DisplayMode.Tv); });
             menu.Items.Add("Alienware native 5K2K / 165 Hz", null, delegate { RunFromTray(DisplayMode.Alienware); });
             menu.Items.Add("Alienware ultrawide / 330 Hz (manual)", null, delegate { RunFromTray(DisplayMode.Alienware330); });
             menu.Items.Add("Alienware centered 4K / 165 Hz (manual)", null, delegate { RunFromTray(DisplayMode.Alienware4K); });
+            menu.Items.Add("LG C6H 77\u2033 / 4K 165 Hz", null, delegate { RunFromTray(DisplayMode.C6H); });
+            menu.Items.Add("Loft TV (LG CX / C2) / 4K 120 Hz", null, delegate { RunFromTray(DisplayMode.Tv); });
             menu.Items.Add("Virtual display only", null, delegate { RunFromTray(DisplayMode.Vdd); });
             menu.Items.Add("Reapply current lock", null, delegate { RunAction(Controller.Reapply); });
             menu.Items.Add("Show status", null, delegate { MessageBox.Show(Controller.GetStatus(false), "Gaming Display Controller"); });

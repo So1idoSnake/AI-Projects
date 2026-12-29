@@ -1,6 +1,15 @@
 # Gaming Display Controller
 
-Status: attended testing began on 2026-11-21 on branch `projects/aw3926qw-profiles`.
+On 2026-12-29 the LG C6H update was built and deployed on `9800X3D_4090`.
+Windows accepted the C6H-only topology in validation. The TV advertised 4K/165 over
+direct HDMI. One updated tray instance was running with only the native Alienware
+active at 5120x2160/165 HDR and the saved state unchanged. Actual TV picture, HDR,
+refresh, VRR, cap and soundbar audio still need a live selection. The Loft was disconnected.
+The previous binaries and state are in the ignored private backup
+`local-private/display-switcher/pre-c6h-20261229-115228` at the repository root.
+Select native Alienware before reverting to a build that predates C6H.
+
+Earlier monitor testing began on 2026-11-21 on branch `projects/aw3926qw-profiles`.
 The AW3926QW build is deployed. One tray/watchdog instance was restarted after manual
 native/4K, office-TV and hardware330/native round trips passed; further tray tests remain.
 Native -> centered 4K -> native passed controller checks and user visual confirmation.
@@ -14,7 +23,8 @@ Read [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) for the source checkpoint and
 
 | Selection | Desktop mode | HDR intent | RTSS cap | Selection policy |
 |---|---|---|---|---|
-| TV | 3840x2160 / 120 Hz | On | 117 | Manual selection; CX or C2/soundbar |
+| LG C6H 77-inch | 3840x2160 / 165 Hz | On | 162 | Manual, direct HDMI |
+| Loft TV | 3840x2160 / 120 Hz | On | 117 | Manual, existing CX or C2/soundbar route |
 | Monitor / Alienware | 5120x2160 / 165 Hz | On | 162 | Standard monitor selection and monitor recovery candidate |
 | Monitor 330 | 2560x1080 / 330 Hz | On | 327 | User selects hardware330; tray follows while monitor selected |
 | Monitor 4K | 3840x2160 / 165 Hz, centered | On | 162 | Explicit manual selection only |
@@ -23,8 +33,18 @@ Read [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) for the source checkpoint and
 
 AW3926QW uses `DELA2F9` in native mode and `DELA2FA` in DisplayPort DUAL/330 mode.
 Both are recognized as the same physical monitor. The old `DELA1E4` monitor is not
-eligible for these new timings. TV identity rules remain LG/GSM and exact Samsung
-soundbar `SAM721B`; the virtual display remains `MTT1337`.
+eligible for these new timings. The direct C6H matches `GSM84CD` before the Loft's
+older LG/GSM and Samsung soundbar `SAM721B` rules. Check `status --json` and
+review `TvProfile.C6HProductId` when moving to another installation. The virtual
+display remains `MTT1337`.
+
+Native Alienware is the default for missing state and automatic recovery. The tray
+retains a saved manual selection across restarts. A disconnected TV choice fails
+before changing the active display. For the C6H, enable 165Hz Mode in Game Optimizer
+on the PC input. The controller checks the available Windows modes after activation
+and attempts rollback if 4K/165 is missing. It never creates a custom timing.
+Use Show status after switching to check 3840x2160 at 165 Hz and HDR, then select
+Alienware native to return. Audio and G-SYNC settings are managed separately.
 
 ## Commands for the deployed attended-test build
 
@@ -33,6 +53,8 @@ DisplayController.exe status [--json]
 DisplayController.exe set monitor
 DisplayController.exe set monitor-330
 DisplayController.exe set monitor-4k
+DisplayController.exe set c6h
+DisplayController.exe set loft
 DisplayController.exe set tv
 DisplayController.exe set vdd
 DisplayController.exe reapply
@@ -44,6 +66,9 @@ DisplayController.exe validate-stream-request
 DisplayController.exe validate
 DisplayController.exe tray
 ```
+
+`c6h` and `tv-c6h` select the direct C6H. `loft`, `tv`, `lg`, `cx` and `c2` select
+the original 120 Hz profile. Existing `Mode=Tv` files keep that selection.
 
 `alienware`, `aw`, `monitor`, `alienware-native`, `monitor-native` and `monitor-5k2k`
 all select native 5K2K. Optional aliases are `alienware-330` / `monitor-330` and
@@ -139,7 +164,7 @@ See [SOURCE_GUIDE.md](SOURCE_GUIDE.md) for source paths, compiler and RTSS depen
 `./build.ps1` compiles console/tray into ignored `outputs/DisplayController`.
 `./test-recovery.ps1` runs isolated checks using synthetic configurations and
 process-local test variables; it does not call the live display/HDR/RTSS APIs or
-write controller state. The latest source pass has 164 checks passing and both
+write controller state. The latest source pass has 188 checks passing and both
 application builds compiling. The build is deployed for attended manual testing.
 
 The original September/October deployed setup passed its historical staged tests;
@@ -150,6 +175,6 @@ is separately authorized. Source paths are relative to this project folder.
 
 ## TV cable swap
 
-Never move the GPU HDMI cable between the CX and C2/soundbar while Windows is
+Never move the GPU HDMI cable between TV routes while Windows is
 running. Fully shut down Windows, move the connection, turn on the selected TV
 and soundbar, then boot. The controller does not automate this physical swap.

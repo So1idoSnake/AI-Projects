@@ -36,6 +36,7 @@ namespace GamingDisplayController
                 throw new Exception("Finished stream metadata was not cleared correctly.");
             checks++;
             CheckMonitorProfiles();
+            CheckTvProfiles();
             CheckHardwareModeTracking();
             CheckPendingMonitorRecovery();
             CheckCenteredPlan();
@@ -78,7 +79,8 @@ namespace GamingDisplayController
                 Assert(parsed.Mode == mode && parsed.Clone().TransitionDestination == mode, "Saved explicit profile was lost.");
             }
             Assert(ControllerState.Parse(new string[] { "Mode=Alienware" }).Mode == DisplayMode.Alienware, "Legacy monitor state not retained.");
-            Assert(ControllerState.Parse(new string[0]).Mode == DisplayMode.Tv, "Default TV state changed.");
+            ControllerState initial = ControllerState.Parse(new string[0]);
+            Assert(initial.Mode == DisplayMode.Alienware && initial.TransitionDestination == DisplayMode.Alienware, "Default must be native Alienware.");
             Assert(new DisplayTarget { DevicePath = @"\\?\DISPLAY#DELA2F9#example" }.Identity == "Alienware", "New EDID unrecognized.");
             Assert(new DisplayTarget { DevicePath = @"\\?\DISPLAY#DELA2FA#example" }.Identity == "Alienware", "DisplayPort DUAL EDID unrecognized.");
             Assert(new DisplayTarget { DevicePath = @"\\?\display#dela2fa#example" }.Identity == "Alienware", "Dual-mode EDID matching is case-sensitive.");
@@ -89,6 +91,38 @@ namespace GamingDisplayController
             Assert(new DisplayTarget { DevicePath = @"\\?\DISPLAY#MTT1337#example" }.Identity == "VDD", "VDD identity changed.");
             // Optional variants are deliberately absent from the automatic candidate list.
             Check("optional-only display modes are never automatic candidates", new DisplayMode[] { DisplayMode.Alienware330, DisplayMode.Alienware4K, DisplayMode.Vdd }, new DisplayMode[0], "Vdd", 0);
+        }
+
+        private static void CheckTvProfiles()
+        {
+            foreach (string alias in new[] { "loft", "tv", "lg", "cx", "c2" })
+                Assert(Program.ParseMode(alias) == DisplayMode.Tv, "Lost legacy TV route: " + alias);
+            Assert(Program.ParseMode("C6H") == DisplayMode.C6H && Program.ParseMode("tv-c6h") == DisplayMode.C6H, "C6H aliases failed.");
+            DisplayTarget direct = new DisplayTarget { DevicePath = @"\\?\display#gsm84cd#test", FriendlyName = "LG TV SSCR2", Active = true };
+            DisplayTarget loft = new DisplayTarget { DevicePath = @"\\?\DISPLAY#GSMC0C8#test", FriendlyName = "LG TV", Active = true };
+            Assert(direct.Identity == "C6H" && loft.Identity == "TV", "TV identities overlap.");
+            Assert(new DisplayTarget { DevicePath = @"\\?\DISPLAY#GSM84CD0#test" }.Identity != "C6H", "C6H matched a prefix.");
+            Assert(TvProfile.Width == 3840 && TvProfile.Height == 2160, "TV desktop must be 4K.");
+            foreach (DisplayMode mode in new[] { DisplayMode.Tv, DisplayMode.C6H })
+            {
+                bool c6h = mode == DisplayMode.C6H;
+                TvProfile profile = TvProfile.ForMode(mode);
+                Assert(profile.Refresh == (c6h ? 165 : 120) && profile.Limit == (c6h ? 162 : 117), "Incorrect TV timings or cap.");
+                ControllerState saved = ControllerState.Parse(new[] { "Mode=" + mode, "TransitionDestination=" + mode });
+                Assert(saved.Mode == mode && saved.TransitionDestination == mode, "Lost TV selection.");
+                Assert(Controller.IsTopologyCorrect(saved, new[] { c6h ? direct : loft }), "Selected TV was rejected.");
+                Assert(!Controller.IsTopologyCorrect(saved, new[] { c6h ? loft : direct }), "Wrong TV was accepted.");
+                ActiveDisplayConfiguration snapshot = NativeSnapshot();
+                snapshot.Identity = profile.Identity;
+                snapshot.Modes[0].sourceMode.width = 3840;
+                snapshot.Modes[1].targetMode.targetVideoSignalInfo.activeSize.cx = 3840;
+                snapshot.Paths[0].targetInfo.refreshRate = new NativeMethods.DISPLAYCONFIG_RATIONAL { Numerator = (uint)profile.Refresh, Denominator = 1 };
+                snapshot.Modes[1].targetMode.targetVideoSignalInfo.vSyncFreq = snapshot.Paths[0].targetInfo.refreshRate;
+                Assert(Controller.SnapshotMatchesState(snapshot, saved), "Correct TV rollback snapshot rejected.");
+                snapshot.Paths[0].targetInfo.refreshRate.Numerator = c6h ? 120u : 165u;
+                Assert(!Controller.SnapshotMatchesState(snapshot, saved), "Incorrect TV rollback refresh accepted.");
+            }
+            Check("both TVs stay manual", new[] { DisplayMode.C6H, DisplayMode.Tv, DisplayMode.Vdd }, new DisplayMode[0], "Vdd", 0);
         }
 
         private static DisplayTarget HardwareTarget(DisplayMode mode)
@@ -117,7 +151,7 @@ namespace GamingDisplayController
             Assert(MonitorHardwareTracker.FindMode(centered, new[] { nativeTarget }) == null, "Centered4K was silently reset to native.");
             Assert(MonitorHardwareTracker.FindMode(native, new[] { nativeTarget }) == null, "Unchanged native mode queued work.");
             Assert(MonitorHardwareTracker.FindMode(dual, new[] { dualTarget }) == null, "Unchanged DUAL mode queued work.");
-            foreach (DisplayMode mode in new[] { DisplayMode.Tv, DisplayMode.Vdd, DisplayMode.Stream, DisplayMode.Transition })
+            foreach (DisplayMode mode in new[] { DisplayMode.Tv, DisplayMode.C6H, DisplayMode.Vdd, DisplayMode.Stream, DisplayMode.Transition })
                 Assert(MonitorHardwareTracker.FindMode(new ControllerState { Mode = mode }, new[] { dualTarget }) == null,
                     "Monitor hardware affected " + mode);
             Assert(MonitorHardwareTracker.FindMode(native, new[] { nativeTarget, dualTarget }) == null, "Ambiguous active monitor identities accepted.");
@@ -175,7 +209,7 @@ namespace GamingDisplayController
             ControllerState persisted = ControllerState.Parse(new[] { "Mode=Vdd", "AwaitingMonitor=True" });
             Assert(DisplayRecovery.IsAwaitingMonitor(persisted) && persisted.Clone().AwaitingMonitor, "Pending intent was lost across parsing/cloning.");
             Assert(!ControllerState.Parse(new[] { "Mode=Vdd" }).AwaitingMonitor, "Legacy/manual VDD acquired automatic monitor intent.");
-            foreach (DisplayMode mode in new[] { DisplayMode.Tv, DisplayMode.Alienware, DisplayMode.Alienware330, DisplayMode.Alienware4K, DisplayMode.Vdd, DisplayMode.Stream })
+            foreach (DisplayMode mode in new[] { DisplayMode.Tv, DisplayMode.C6H, DisplayMode.Alienware, DisplayMode.Alienware330, DisplayMode.Alienware4K, DisplayMode.Vdd, DisplayMode.Stream })
                 Assert(!waiting.ForProfile(mode).AwaitingMonitor, "Successful explicit selection did not cancel waiting: " + mode);
             Assert(!waiting.ForProfile(DisplayMode.Alienware).AwaitingMonitor, "Successful native return retained pending intent.");
             Assert(!DisplayRecovery.IsAwaitingMonitor(new ControllerState { Mode = DisplayMode.Stream, AwaitingMonitor = true }),
